@@ -1,10 +1,14 @@
 package dev.wplayer.app.data
 
+import android.os.Environment
+import androidx.core.net.toUri
 import dev.wplayer.app.data.local.VideoFramingDao
 import dev.wplayer.app.data.local.VideoFramingEntity
 import dev.wplayer.app.data.model.FramingMode
 import dev.wplayer.app.data.model.VideoFraming
 import dev.wplayer.app.di.ApplicationScope
+import dev.wplayer.app.data.model.mediaKey
+import java.security.MessageDigest
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
@@ -26,7 +30,7 @@ class VideoFramingRepository @Inject constructor(
         when (mode) {
             FramingMode.OFF -> previous.copy(zoom = 1f)
             FramingMode.GLOBAL -> settings.settings.first().screen.globalFraming
-            FramingMode.PER_VIDEO -> choices.get(mediaKey)?.framing ?: VideoFraming()
+            FramingMode.PER_VIDEO -> choices.get(framingKey(mediaKey))?.framing ?: VideoFraming()
         }
     }
 
@@ -37,9 +41,26 @@ class VideoFramingRepository @Inject constructor(
                 when (mode) {
                     FramingMode.OFF -> Unit
                     FramingMode.GLOBAL -> settings.update { it.copy(screen = it.screen.copy(globalFraming = framing)) }
-                    FramingMode.PER_VIDEO -> choices.upsert(VideoFramingEntity(mediaKey, framing))
+                    FramingMode.PER_VIDEO -> choices.upsert(VideoFramingEntity(framingKey(mediaKey), framing))
                 }
             }
         }
     }
+}
+
+/** Keep source paths for folder deletion, but never use an external URL as a database key. */
+internal fun framingKey(key: String): String {
+    val address = key.removePrefix("${SourceRepository.LINK_KEY}:")
+    val uri = address.toUri()
+    when (uri.scheme?.lowercase()) {
+        "file" -> uri.path?.let { path -> localVideoPath(path)?.let { return mediaKey(SourceRepository.LOCAL_KEY, it) } }
+        "http", "https", "content" -> Unit
+        else -> return key
+    }
+    return "uri:" + MessageDigest.getInstance("SHA-256").digest(address.toByteArray()).toHex()
+}
+
+internal fun localVideoPath(path: String): String? {
+    val root = Environment.getExternalStorageDirectory().absolutePath
+    return path.takeIf { it.startsWith("$root/") }?.removePrefix(root)
 }

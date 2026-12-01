@@ -35,7 +35,7 @@ class DownloadDestinationTest {
     @Test
     fun namesThatClimbOutStayInTheDownloadFolder() = runBlocking {
         WorkManagerTestInitHelper.initializeTestWorkManager(context)
-        val repository = DownloadRepository(database.downloadDao(), WorkManager.getInstance(context), Dispatchers.IO)
+        val repository = DownloadRepository(database.downloadDao(), database.videoFramingDao(), WorkManager.getInstance(context), Dispatchers.IO)
         val names = listOf("../../evil.mkv", "..", "season/../../evil.mkv")
 
         names.forEach { repository.enqueue(MediaRef("ftp:1", "/$it", it, isDirectory = false)) }

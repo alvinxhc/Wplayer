@@ -74,7 +74,7 @@ class PlaybackHistoryRepository @Inject constructor(
     suspend fun forget(ref: MediaRef) {
         positions.delete(ref.mediaKey)
         readingPositions.delete(ref.mediaKey)
-        videoFraming.delete(ref.mediaKey)
+        videoFraming.delete(framingKey(ref.mediaKey))
         recents.delete(ref.sourceKey, ref.path)
         if (ref.isDirectory) {
             val folder = ref.path.trimEnd('/')

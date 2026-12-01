@@ -7,6 +7,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.wplayer.app.data.DownloadRepository
 import dev.wplayer.app.data.SettingsRepository
 import dev.wplayer.app.data.SourceRepository
+import dev.wplayer.app.data.localVideoPath
 import dev.wplayer.app.data.model.BrowserViewMode
 import dev.wplayer.app.data.model.Download
 import dev.wplayer.app.ui.player.PlaybackRequest
@@ -46,9 +47,8 @@ class DownloadsViewModel @Inject constructor(
 
     /** Plays a finished download from device storage. */
     fun playbackRequest(download: Download): PlaybackRequest? {
-        val root = Environment.getExternalStorageDirectory().absolutePath
-        if (!download.destPath.startsWith(root)) return null
-        return PlaybackRequest.FromSource(SourceRepository.LOCAL_KEY, download.destPath.removePrefix(root), download.ref.name)
+        val path = localVideoPath(download.destPath) ?: return null
+        return PlaybackRequest.FromSource(SourceRepository.LOCAL_KEY, path, download.ref.name)
     }
 
     private fun launch(block: suspend () -> Unit) {
