@@ -302,7 +302,7 @@
     <string name="settings_show_other_files">Show other files</string>
     <string name="settings_show_hidden_files">Show hidden files</string>
     <string name="settings_subtitle_gestures">Gestures on subtitles</string>
-    <string name="settings_subtitle_gestures_hint">Drag a subtitle to move it, pinch to resize it, swipe sideways for the previous or next line</string>
+    <string name="settings_subtitle_gestures_hint">Drag visible subtitles near the center to move them, pinch to resize, or swipe sideways to step between lines. The sides always use playback gestures.</string>
     <string name="settings_history">History</string>
     <string name="settings_clear_history">Clear playback history</string>
     <string name="settings_clear_history_hint">Clears resume positions, per-video zoom and aspect ratios, and the recently played list.</string>

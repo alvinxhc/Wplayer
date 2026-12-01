@@ -51,8 +51,11 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -143,7 +146,10 @@ fun PlayerScreen(
         viewModel.savedBrightness()?.let(brightness::restore)
     }
 
-    val gestureCallbacks = remember(viewModel, brightness, volume) {
+    val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val touchSlop = LocalViewConfiguration.current.touchSlop
+    val gestureCallbacks = remember(viewModel, brightness, volume, textMeasurer, density, touchSlop) {
         object : PlayerGestureCallbacks {
             private var seekStart: Double? = null
             private var seekTarget = 0.0
@@ -244,9 +250,9 @@ fun PlayerScreen(
 
             override fun isOnSubtitle(position: Offset, size: IntSize): Boolean {
                 val playback = currentState.playback
-                // Between lines the place where they show still counts, so swiping there steps to the next line.
-                val hasSubtitles = playback.tracks.any { it.kind == TrackKind.SUBTITLE && it.selected }
-                if (!hasSubtitles || !currentState.subtitlesVisible || size.height == 0) return false
+                val text = playback.subtitleText.trim()
+                if (!currentState.subtitlesVisible || text.isEmpty() || size.width == 0 || size.height == 0) return false
+                if (playback.tracks.none { it.kind == TrackKind.SUBTITLE && it.selected }) return false
                 val videoAspect = currentState.aspect.ratio ?: (playback.videoWidth.toFloat() / playback.videoHeight).takeIf { playback.videoHeight > 0 }
                 // Direct output draws its own subtitles relative to the whole screen.
                 val rows = if (currentState.directOutput) {
@@ -255,10 +261,12 @@ fun PlayerScreen(
                     visibleVideoRows(size.width.toFloat(), size.height.toFloat(), videoAspect, currentState.scale, currentState.zoom)
                 }
                 val bottom = rows.start + viewModel.effectiveSubtitlePosition() / 100f * (rows.endInclusive - rows.start)
-                val lines = maxOf(playback.subtitleText.trim().lines().size, MIN_SUBTITLE_LINES)
-                val lineHeight = size.height * SUBTITLE_LINE_FRACTION * currentSettings.subtitle.sizePercent / 100f
-                val slack = size.height * SUBTITLE_TOUCH_SLACK
-                return position.y in (bottom - lines * lineHeight - slack)..(bottom + slack)
+                val fontPx = size.height * SUBTITLE_FONT_SIZE / SUBTITLE_REFERENCE_HEIGHT * currentSettings.subtitle.sizePercent / 100f
+                val measured = textMeasurer.measure(
+                    text, style = TextStyle(fontSize = with(density) { fontPx.toSp() }),
+                    constraints = Constraints(maxWidth = size.width),
+                ).size
+                return subtitleTouchBounds(size, bottom, measured.width.toFloat(), measured.height.toFloat(), touchSlop).contains(position)
             }
 
             override fun onSubtitleDrag(deltaFraction: Float) {
@@ -816,12 +824,3 @@ private const val MAX_SEEK_RANGE_SECONDS = 300.0
 private const val SUBTITLE_DELAY_RANGE_SECONDS = 10.0
 
 private fun IntRange.toFloatRange() = first.toFloat()..last.toFloat()
-
-/** Approximate height of one subtitle line at 100% size, as a fraction of the screen height. */
-private const val SUBTITLE_LINE_FRACTION = 0.08f
-
-/** Lines of touch area kept for the subtitle while none is shown or it has one line. */
-private const val MIN_SUBTITLE_LINES = 2
-
-/** Extra touch area around the subtitle, as a fraction of the screen height. */
-private const val SUBTITLE_TOUCH_SLACK = 0.04f

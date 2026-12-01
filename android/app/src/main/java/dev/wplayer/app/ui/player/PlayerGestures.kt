@@ -7,6 +7,7 @@ import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -16,6 +17,12 @@ import dev.wplayer.app.data.model.VerticalSwipeAction
 import kotlin.math.abs
 
 enum class TapZone { LEFT, CENTER, RIGHT }
+
+/** Only the centered caption is a drag target; leave the outer quarters for player controls. */
+internal fun subtitleTouchBounds(size: IntSize, bottom: Float, textWidth: Float, textHeight: Float, slop: Float): Rect {
+    val halfWidth = (textWidth / 2f + slop).coerceAtMost(size.width / 4f)
+    return Rect(size.width / 2f - halfWidth, bottom - textHeight - slop, size.width / 2f + halfWidth, bottom + slop)
+}
 
 /**
  * Receives gestures recognized on the video surface. Distances are fractions
@@ -139,41 +146,40 @@ private suspend fun PointerInputScope.detectDrags(settings: GestureSettings, cal
                 travel = Offset.Zero
             }
 
-            when (mode) {
-                DragMode.UNDECIDED -> {
-                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                    travel += change.positionChange()
-                    if (travel.getDistance() > slop) {
-                        val horizontal = abs(travel.x) > abs(travel.y)
-                        mode = when {
-                            onSubtitle && horizontal -> DragMode.SUBTITLE_SWIPE
-                            onSubtitle -> DragMode.SUBTITLE_MOVE
-                            horizontal -> if (settings.horizontalSeek) DragMode.SEEK else DragMode.IGNORED
-                            verticalAction != VerticalSwipeAction.NONE -> DragMode.VERTICAL
-                            else -> DragMode.IGNORED
-                        }
-                        change.consume()
-                    }
+            val firstMove = mode == DragMode.UNDECIDED
+            if (firstMove) {
+                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                travel += change.positionChange()
+                if (travel.getDistance() <= slop) continue
+                val horizontal = abs(travel.x) > abs(travel.y)
+                mode = when {
+                    onSubtitle && horizontal -> DragMode.SUBTITLE_SWIPE
+                    onSubtitle -> DragMode.SUBTITLE_MOVE
+                    horizontal -> if (settings.horizontalSeek) DragMode.SEEK else DragMode.IGNORED
+                    verticalAction != VerticalSwipeAction.NONE -> DragMode.VERTICAL
+                    else -> DragMode.IGNORED
                 }
+            }
+            when (mode) {
                 DragMode.SEEK -> {
                     val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                    travel += change.positionChange()
+                    if (!firstMove) travel += change.positionChange()
                     callbacks.onSeekDrag(travel.x / size.width)
                     change.consume()
                 }
                 DragMode.VERTICAL -> {
                     val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                    callbacks.onVerticalDrag(verticalAction, -change.positionChange().y / size.height)
+                    callbacks.onVerticalDrag(verticalAction, -(if (firstMove) travel else change.positionChange()).y / size.height)
                     change.consume()
                 }
                 DragMode.SUBTITLE_MOVE -> {
                     val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                    callbacks.onSubtitleDrag(-change.positionChange().y / size.height)
+                    callbacks.onSubtitleDrag(-(if (firstMove) travel else change.positionChange()).y / size.height)
                     change.consume()
                 }
                 DragMode.SUBTITLE_SWIPE -> {
                     val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                    travel += change.positionChange()
+                    if (!firstMove) travel += change.positionChange()
                     change.consume()
                 }
                 DragMode.MULTI_UNDECIDED -> {
@@ -214,6 +220,7 @@ private suspend fun PointerInputScope.detectDrags(settings: GestureSettings, cal
                     event.changes.forEach { it.consume() }
                 }
                 DragMode.IGNORED -> event.changes.forEach { it.consume() }
+                DragMode.UNDECIDED -> Unit
             }
         }
 
