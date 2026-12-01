@@ -2,6 +2,8 @@ package dev.wplayer.app.data
 
 import android.app.Application
 import android.content.Context
+import android.net.Uri
+import android.os.Environment
 import androidx.datastore.core.DataStoreFactory
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -28,6 +30,22 @@ import org.robolectric.annotation.Config
 class VideoFramingRepositoryTest {
     private val global = VideoFraming(AspectRatio.RATIO_16_9, ScaleMode.CROP, 1.5f)
     private val episode = VideoFraming(AspectRatio.RATIO_4_3, ScaleMode.FIT, 2f)
+
+    @Test
+    fun theSameWebVideoRemembersFramingAcrossOpenLinkAndOpenWith() = runTest {
+        val address = "https://media.example/movie.mp4?signature=example"
+        assertEquals(true, framingKey(address).matches(Regex("uri:[0-9a-f]{64}")))
+        withReopenedStores { repository ->
+            repository.remember(FramingMode.PER_VIDEO, "link:$address", episode)
+            assertEquals(episode, repository.restore(FramingMode.PER_VIDEO, address, global))
+        }
+    }
+
+    @Test
+    fun externalLocalFileSharesTheBrowserKey() {
+        val file = File(Environment.getExternalStorageDirectory(), "Movies/episode 1.mp4")
+        assertEquals("local:/Movies/episode 1.mp4", framingKey(Uri.fromFile(file).toString()))
+    }
 
     @Test
     fun globalAndIndividualChoicesSurviveReopeningBothStores() = runTest {

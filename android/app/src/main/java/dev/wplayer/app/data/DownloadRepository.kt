@@ -11,9 +11,11 @@ import androidx.work.WorkManager
 import androidx.work.workDataOf
 import dev.wplayer.app.data.local.DownloadDao
 import dev.wplayer.app.data.local.DownloadEntity
+import dev.wplayer.app.data.local.VideoFramingDao
 import dev.wplayer.app.data.model.Download
 import dev.wplayer.app.data.model.DownloadStatus
 import dev.wplayer.app.data.model.MediaRef
+import dev.wplayer.app.data.model.mediaKey
 import dev.wplayer.app.di.IoDispatcher
 import java.io.File
 import java.util.concurrent.TimeUnit
@@ -31,6 +33,7 @@ import kotlinx.coroutines.withContext
 @Singleton
 class DownloadRepository @Inject constructor(
     private val dao: DownloadDao,
+    private val framing: VideoFramingDao,
     private val workManager: WorkManager,
     @IoDispatcher private val io: CoroutineDispatcher,
 ) {
@@ -68,7 +71,7 @@ class DownloadRepository @Inject constructor(
         dao.setStatus(id, DownloadStatus.CANCELLED.name, null)
         workManager.cancelUniqueWork(workName(id))
         val download = dao.get(id) ?: return
-        withContext(io) { File(download.destPath).delete() }
+        deleteDownloadedFile(download.destPath)
         dao.setProgress(id, 0, download.totalBytes)
     }
 
@@ -77,12 +80,17 @@ class DownloadRepository @Inject constructor(
         workManager.cancelUniqueWork(workName(id))
         val download = dao.get(id) ?: return
         if (deleteFile || download.status != DownloadStatus.DONE.name) {
-            withContext(io) { File(download.destPath).delete() }
+            deleteDownloadedFile(download.destPath)
         }
         dao.delete(id)
     }
 
     suspend fun clearFinished() = dao.deleteWithStatus(DownloadStatus.DONE.name)
+
+    private suspend fun deleteDownloadedFile(path: String) {
+        val removed = withContext(io) { File(path).let { it.delete() || !it.exists() } }
+        if (removed) localVideoPath(path)?.let { framing.delete(mediaKey(SourceRepository.LOCAL_KEY, it)) }
+    }
 
     private suspend fun schedule(id: Long) {
         val request = OneTimeWorkRequestBuilder<DownloadWorker>()
