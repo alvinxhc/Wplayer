@@ -47,9 +47,9 @@ fun DirectSubtitles(
     BoxWithConstraints(modifier) {
         val density = LocalDensity.current
         // mpv sizes subtitles for a 720-pixel-high window and scales them with the window.
-        val unit = with(density) { maxHeight.toPx() } / MPV_REFERENCE_HEIGHT * placement.sizePercent / 100f
+        val unit = with(density) { maxHeight.toPx() } / SUBTITLE_REFERENCE_HEIGHT * placement.sizePercent / 100f
         val textStyle = TextStyle(
-            fontSize = with(density) { (MPV_FONT_SIZE * unit).toSp() },
+            fontSize = with(density) { (SUBTITLE_FONT_SIZE * unit).toSp() },
             fontFamily = fontFamily,
             fontWeight = if (style.bold) FontWeight.Bold else FontWeight.Normal,
             textAlign = TextAlign.Center,
@@ -83,8 +83,8 @@ fun DirectSubtitles(
 }
 
 // The values MpvEngineFactory and mpvOptions give mpv, so both paths look alike.
-private const val MPV_REFERENCE_HEIGHT = 720f
-private const val MPV_FONT_SIZE = 46f
+internal const val SUBTITLE_REFERENCE_HEIGHT = 720f
+internal const val SUBTITLE_FONT_SIZE = 46f
 private const val MPV_BORDER_SIZE = 2.5f
 private const val MPV_SHADOW_OFFSET = 1.5f
 private const val BACKGROUND_ARGB = 0x99000000
