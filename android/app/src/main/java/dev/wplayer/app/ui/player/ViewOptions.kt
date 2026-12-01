@@ -2,6 +2,7 @@ package dev.wplayer.app.ui.player
 
 import android.content.pm.ActivityInfo
 import dev.wplayer.app.data.model.OrientationMode
+import dev.wplayer.app.data.model.ScaleMode
 
 /** The screen turns with the device in [mode], so the player offers to lock it. TVs never turn. */
 fun rotatesWithDevice(mode: OrientationMode, television: Boolean): Boolean =
@@ -21,19 +22,6 @@ fun requestedOrientationFor(mode: OrientationMode, rotationLocked: Boolean, tabl
 }
 
 /**
- * Forced display aspect ratio; [mpvValue] is the `video-aspect-override` value
- * and [ratio] the same as width / height (null keeps the video's own).
- */
-enum class AspectRatio(val mpvValue: String, val label: String, val ratio: Float?) {
-    DEFAULT("no", "", null),
-    RATIO_16_9("16:9", "16:9", 16f / 9),
-    RATIO_4_3("4:3", "4:3", 4f / 3),
-    RATIO_1_85("1.85", "1.85:1", 1.85f),
-    RATIO_2_35("2.35", "2.35:1", 2.35f),
-    RATIO_1_1("1:1", "1:1", 1f),
-}
-
-/**
  * The frame rate to ask the display for, 0 for no preference. Only videos
  * faster than 60 fps ask: adaptive displays idle at 60 Hz during playback and
  * drop the extra frames. Slower videos already show every frame at 60 Hz, and
@@ -45,17 +33,6 @@ fun displayFrameRateFor(containerFps: Double?, smoothMotion: Boolean): Float =
 
 private const val MIN_FPS_TO_ASK = 60.5
 private const val MAX_VIDEO_FPS = 240.0
-
-enum class ScaleMode {
-    /** Whole picture visible, black bars where the shapes differ. */
-    FIT,
-
-    /** Stretched to the screen, ignoring the aspect ratio. */
-    STRETCH,
-
-    /** Fills the screen keeping the aspect ratio; edges are cropped. */
-    CROP,
-}
 
 /**
  * The visible rows of the picture in a view [height] tall and [width] wide, as

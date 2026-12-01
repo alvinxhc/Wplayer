@@ -36,6 +36,7 @@ interface PlayerGestureCallbacks {
     fun onVerticalDragEnd()
 
     fun onPinch(zoomFactor: Float)
+    fun onPinchEnd()
     fun onTwoFingerSwipeDown()
 
     /** [totalFraction] is the cumulative two-finger horizontal travel (+ is right). */
@@ -217,6 +218,7 @@ private suspend fun PointerInputScope.detectDrags(settings: GestureSettings, cal
         }
 
         endSingleFingerDrag()
+        if (mode == DragMode.PINCH) callbacks.onPinchEnd()
         if (mode == DragMode.TWO_FINGER_HORIZONTAL) callbacks.onTwoFingerHorizontalDragEnd()
         if (mode == DragMode.SUBTITLE_PINCH) callbacks.onSubtitleAdjustEnd()
     }

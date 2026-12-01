@@ -53,7 +53,7 @@ import dev.wplayer.app.ui.library.LibraryContent
 import dev.wplayer.app.ui.navigation.ColumnRole
 import dev.wplayer.app.ui.navigation.LocalColumnRole
 import dev.wplayer.app.ui.player.AiSubtitleStatus
-import dev.wplayer.app.ui.player.AspectRatio
+import dev.wplayer.app.data.model.AspectRatio
 import dev.wplayer.app.ui.player.ControlsConfig
 import dev.wplayer.app.ui.player.LocalWallClock
 import dev.wplayer.app.ui.player.LockedOverlay
@@ -64,7 +64,7 @@ import dev.wplayer.app.ui.player.PlayerSheet
 import dev.wplayer.app.ui.player.PlayerUiState
 import dev.wplayer.app.ui.player.QueueSheet
 import dev.wplayer.app.ui.player.ResumePrompt
-import dev.wplayer.app.ui.player.ScaleMode
+import dev.wplayer.app.data.model.ScaleMode
 import dev.wplayer.app.ui.player.SubtitlePanelActions
 import dev.wplayer.app.ui.player.SubtitleSheet
 import dev.wplayer.app.ui.player.VideoSheet

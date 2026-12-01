@@ -5,7 +5,9 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.wplayer.app.data.local.AppDatabase
+import dev.wplayer.app.data.local.VideoFramingEntity
 import dev.wplayer.app.data.model.MediaRef
+import dev.wplayer.app.data.model.VideoFraming
 import dev.wplayer.app.data.model.mediaKey
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -34,10 +36,12 @@ class PlaybackHistoryForgetTest {
             database.readingPositionDao(),
             database.recentMediaDao(),
             database.subtitleChoiceDao(),
+            database.videoFramingDao(),
             LockedFolders(database.lockedFolderDao(), backgroundScope),
         )
         val paths = listOf("/시즌_1/e01.mkv", "/시즌_1/자막/e02.mkv", "/시즌x1/e01.mkv", "/시즌_1 외전/e01.mkv")
         for (path in paths) {
+            database.videoFramingDao().upsert(VideoFramingEntity(mediaKey(SOURCE, path), VideoFraming(zoom = 2f)))
             history.save(mediaKey(SOURCE, path), positionSeconds = 300.0, durationSeconds = 3_000.0)
             history.recordPlayed(MediaRef(SOURCE, path, path.substringAfterLast('/'), isDirectory = false))
         }
@@ -48,10 +52,14 @@ class PlaybackHistoryForgetTest {
         assertNull(history.resumePosition(mediaKey(SOURCE, "/시즌_1/자막/e02.mkv")))
         assertNotNull(history.resumePosition(mediaKey(SOURCE, "/시즌x1/e01.mkv")))
         assertNotNull(history.resumePosition(mediaKey(SOURCE, "/시즌_1 외전/e01.mkv")))
+        assertNull(database.videoFramingDao().get(mediaKey(SOURCE, paths[1])))
+        assertNotNull(database.videoFramingDao().get(mediaKey(SOURCE, paths[2])))
         assertEquals(
             listOf("/시즌_1 외전/e01.mkv", "/시즌x1/e01.mkv"),
             history.recent().first().map { it.ref.path }.sorted(),
         )
+        history.clearAll()
+        assertNull(database.videoFramingDao().get(mediaKey(SOURCE, paths[2])))
     }
 
     private companion object {

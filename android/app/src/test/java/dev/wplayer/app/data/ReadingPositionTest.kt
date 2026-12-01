@@ -28,6 +28,7 @@ class ReadingPositionTest {
         readingPositions = database.readingPositionDao(),
         recents = database.recentMediaDao(),
         subtitleChoices = database.subtitleChoiceDao(),
+        videoFraming = database.videoFramingDao(),
         lockedFolders = LockedFolders(database.lockedFolderDao(), TestScope()),
     )
     private val book = MediaRef("nas", "/만화/원피스 01권.cbz", "원피스 01권.cbz", isDirectory = false)

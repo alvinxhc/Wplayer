@@ -231,6 +231,10 @@
     <string name="settings_auto_next">Play the next file automatically</string>
     <string name="settings_auto_next_hint">When a file ends, plays the next one in the same folder or playlist.</string>
     <string name="settings_keep_speed">Keep playback speed</string>
+    <string name="settings_remember_framing">Remember zoom and aspect ratio</string>
+    <string name="framing_off">Off</string>
+    <string name="framing_global">For all videos</string>
+    <string name="framing_per_video">Per video</string>
     <string name="settings_seek_precision">Seeking</string>
     <string name="seek_fast">Fast</string>
     <string name="seek_accurate">Accurate</string>

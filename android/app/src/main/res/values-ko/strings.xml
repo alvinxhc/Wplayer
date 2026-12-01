@@ -226,6 +226,10 @@
     <string name="settings_auto_next">다음 파일 자동 재생</string>
     <string name="settings_auto_next_hint">끝나면 같은 폴더나 재생목록의 다음 파일을 재생합니다.</string>
     <string name="settings_keep_speed">재생 속도 유지</string>
+    <string name="settings_remember_framing">확대 배율과 화면 비율 기억</string>
+    <string name="framing_off">끄기</string>
+    <string name="framing_global">모든 영상에 적용</string>
+    <string name="framing_per_video">영상별로 기억</string>
     <string name="settings_seek_precision">탐색 방식</string>
     <string name="seek_fast">빠르게</string>
     <string name="seek_accurate">정확하게</string>

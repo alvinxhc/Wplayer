@@ -1,5 +1,7 @@
 package dev.wplayer.app.ui.player
 
+import dev.wplayer.app.data.model.ScaleMode
+
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

@@ -62,6 +62,8 @@ import androidx.compose.ui.unit.dp
 import dev.wplayer.app.R
 import dev.wplayer.app.data.transcription.ModelStatus
 import dev.wplayer.app.data.model.AppSettings
+import dev.wplayer.app.data.model.AspectRatio
+import dev.wplayer.app.data.model.ScaleMode
 import dev.wplayer.app.ui.common.PercentSliderRow
 import dev.wplayer.app.ui.common.SectionHeader
 import dev.wplayer.app.ui.common.SwitchRow

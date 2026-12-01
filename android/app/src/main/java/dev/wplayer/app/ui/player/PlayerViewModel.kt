@@ -18,9 +18,14 @@ import dev.wplayer.app.data.PlaylistRepository
 import dev.wplayer.app.data.SettingsRepository
 import dev.wplayer.app.data.SourceRepository
 import dev.wplayer.app.data.SubtitleFontStore
+import dev.wplayer.app.data.VideoFramingRepository
 import dev.wplayer.app.data.folderOf
 import dev.wplayer.app.data.link.LinkResolver
 import dev.wplayer.app.data.model.AppSettings
+import dev.wplayer.app.data.model.AspectRatio
+import dev.wplayer.app.data.model.FramingMode
+import dev.wplayer.app.data.model.ScaleMode
+import dev.wplayer.app.data.model.VideoFraming
 import dev.wplayer.app.data.model.MediaButtonAction
 import dev.wplayer.app.data.model.MediaEntry
 import dev.wplayer.app.data.model.MediaKind
@@ -120,6 +125,7 @@ class PlayerViewModel @Inject constructor(
     private val playlistRepository: PlaylistRepository,
     private val externalUris: ExternalUriResolver,
     private val history: PlaybackHistoryRepository,
+    private val videoFraming: VideoFramingRepository,
     private val settingsRepository: SettingsRepository,
     private val cacheStorage: CacheStorage,
     private val mpvEnvironment: MpvEnvironment,
@@ -172,12 +178,11 @@ class PlayerViewModel @Inject constructor(
     private data class Session(
         val request: PlaybackRequest? = null,
         val openFailure: UserError? = null,
-        val zoom: Float = 1f,
+        val framing: VideoFraming = VideoFraming(),
+        val framingMode: FramingMode? = null,
         val notice: PlayerNotice? = null,
         val queue: List<MediaRef> = emptyList(),
         val resumePrompt: Double? = null,
-        val aspect: AspectRatio = AspectRatio.DEFAULT,
-        val scale: ScaleMode = ScaleMode.FIT,
         val audioDelay: Double = 0.0,
         val subtitlesVisible: Boolean? = null,
         val rotationLocked: Boolean = false,
@@ -199,14 +204,14 @@ class PlayerViewModel @Inject constructor(
             playback = playback,
             engineError = engineError,
             openFailure = session.openFailure,
-            zoom = session.zoom,
+            zoom = session.framing.zoom,
             engineGeneration = slot?.generation ?: 0,
             notice = session.notice,
             queue = session.queue,
             currentPath = currentPath,
             resumePrompt = session.resumePrompt,
-            aspect = session.aspect,
-            scale = session.scale,
+            aspect = session.framing.aspect,
+            scale = session.framing.scale,
             audioDelay = session.audioDelay,
             hardwareDecoding = slot?.path?.hardware ?: false,
             directOutput = slot?.path == VideoPath.DIRECT,
@@ -223,10 +228,12 @@ class PlayerViewModel @Inject constructor(
     }.stateIn(viewModelScope, SharingStarted.Eagerly, PlayerUiState(engineError = engineError.value))
 
     private var loadJob: Job? = null
+    private var framingJob: Job? = null
     private var queueJob: Job? = null
     private var queueOrigin: QueueOrigin? = null
     private var speedBeforeBoost: Double? = null
     private var resumeAnswer: CompletableDeferred<Boolean>? = null
+    private var zoomChanged = false
 
     /** Fraction of the screen the subtitles are raised to clear the controls. */
     private var subtitleLift = 0f
@@ -368,16 +375,24 @@ class PlayerViewModel @Inject constructor(
         if (newRequest.mediaKey == session.value.request?.mediaKey) return
         val current = slot.value ?: return
         savePosition()
+        finishZoom()
+        framingJob?.cancel()
         // Stop now so the old file's position can never be saved under the new key.
         current.engine.stop()
         // mpv's pause is player-wide, and reaching the end of a file sets it: start the new one playing.
         current.engine.setPaused(false)
         resumeAnswer?.cancel()
         session.update {
-            it.copy(request = newRequest, openFailure = null, notice = null, resumePrompt = null, audioDelay = 0.0, finished = false)
+            it.copy(request = newRequest, framingMode = null, openFailure = null, notice = null, resumePrompt = null, audioDelay = 0.0, finished = false)
         }
-        resetZoom()
         engine?.setProperty("audio-delay", "0")
+        framingJob = viewModelScope.launch {
+            settingsRepository.settings.map { it.screen.framingMode }.distinctUntilChanged().collectLatest { mode ->
+                finishZoom()
+                session.update { it.copy(framingMode = null) }
+                restoreFraming(newRequest.mediaKey, mode)
+            }
+        }
         viewModelScope.launch {
             val playbackSettings = savedSettings().playback
             setSpeed(if (playbackSettings.keepSpeed) playbackSettings.lastSpeed else 1.0, remember = false)
@@ -429,6 +444,7 @@ class PlayerViewModel @Inject constructor(
         loadJob = viewModelScope.launch {
             catchingFailures {
                 val appSettings = savedSettings()
+                session.first { it.framingMode != null }
                 val from = start ?: startPosition(request, appSettings)
                 val opened = mediaOf(request)
                 val media = opened.input
@@ -586,8 +602,7 @@ class PlayerViewModel @Inject constructor(
     /** Carries choices made in the player over to a replacement engine. */
     private fun applySessionTo(engine: MpvEngine) {
         val current = session.value
-        engine.setProperty("video-aspect-override", current.aspect.mpvValue)
-        applyScale(engine, current.scale)
+        applyFraming(engine, current.framing)
         current.subtitlesVisible?.let { engine.setProperty("sub-visibility", if (it) "yes" else "no") }
         engine.setSpeed(uiState.value.playback.speed)
         applySubtitlePosition()
@@ -944,23 +959,44 @@ class PlayerViewModel @Inject constructor(
     }
 
     fun setAspect(aspect: AspectRatio) {
-        session.update { it.copy(aspect = aspect) }
+        session.update { it.copy(framing = it.framing.copy(aspect = aspect)) }
         engine?.setProperty("video-aspect-override", aspect.mpvValue)
+        rememberFraming()
     }
 
     fun setScale(scale: ScaleMode) {
-        session.update { it.copy(scale = scale) }
-        resetZoom()
-        engine?.let { applyScale(it, scale) }
+        val framing = session.value.framing.copy(scale = scale, zoom = 1f)
+        session.update { it.copy(framing = framing) }
+        engine?.let { applyFraming(it, framing) }
+        rememberFraming()
     }
 
     fun toggleRotationLock() {
         session.update { it.copy(rotationLocked = !it.rotationLocked) }
     }
 
-    private fun applyScale(engine: MpvEngine, scale: ScaleMode) {
-        engine.setProperty("keepaspect", if (scale == ScaleMode.STRETCH) "no" else "yes")
-        engine.setProperty("panscan", if (scale == ScaleMode.CROP) "1.0" else "0.0")
+    private fun applyFraming(engine: MpvEngine, framing: VideoFraming) {
+        engine.setProperty("video-aspect-override", framing.aspect.mpvValue)
+        engine.setProperty("keepaspect", if (framing.scale == ScaleMode.STRETCH) "no" else "yes")
+        engine.setProperty("panscan", if (framing.scale == ScaleMode.CROP) "1.0" else "0.0")
+        engine.setProperty("video-zoom", log2(framing.zoom).toString())
+    }
+
+    private suspend fun restoreFraming(key: String, mode: FramingMode) {
+        val framing = catchingFailures { videoFraming.restore(mode, key, session.value.framing) }.getOrElse {
+            Log.w(TAG, "cannot restore video framing", it)
+            VideoFraming()
+        }
+        if (session.value.request?.mediaKey != key) return
+        val restored = framing.copy(zoom = framing.zoom.coerceIn(MIN_ZOOM, MAX_ZOOM))
+        session.update { it.copy(framing = restored, framingMode = mode) }
+        engine?.let { applyFraming(it, restored) }
+    }
+
+    private fun rememberFraming() {
+        val current = session.value
+        val mode = current.framingMode ?: return
+        if (mode != FramingMode.OFF) videoFraming.remember(mode, current.request?.mediaKey ?: return, current.framing)
     }
 
     fun selectTrack(kind: TrackKind, id: Long?) {
@@ -979,17 +1015,20 @@ class PlayerViewModel @Inject constructor(
 
     /** Multiplies the video zoom (1.0 fits the video to the screen) and returns the new scale. */
     fun zoomBy(factor: Float): Float {
-        val scale = (session.value.zoom * factor).coerceIn(MIN_ZOOM, MAX_ZOOM)
-        session.update { it.copy(zoom = scale) }
+        val scale = (session.value.framing.zoom * factor).coerceIn(MIN_ZOOM, MAX_ZOOM)
+        session.update { it.copy(framing = it.framing.copy(zoom = scale)) }
+        zoomChanged = true
         engine?.setProperty("video-zoom", log2(scale).toString())
         return scale
     }
 
-    fun resetZoom() {
-        zoomBy(1f / session.value.zoom)
+    fun finishZoom() {
+        if (zoomChanged) rememberFraming()
+        zoomChanged = false
     }
 
     override fun onCleared() {
+        finishZoom()
         // The preview core may still be decoding; close it after that, off the main thread.
         applicationScope.launch(previewDispatcher) { previewSession?.close() }
         savePosition()

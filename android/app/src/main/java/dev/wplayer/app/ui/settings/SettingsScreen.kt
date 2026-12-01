@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.wplayer.app.R
+import dev.wplayer.app.data.model.FramingMode
 import dev.wplayer.app.data.model.AppSettings
 import dev.wplayer.app.data.model.BrowserSettings
 import dev.wplayer.app.data.model.CenterDoubleTapAction
@@ -477,6 +478,11 @@ private fun LazyListScope.screenSection(settings: AppSettings, onUpdate: ((AppSe
         }
     }
     item {
+        ChoiceRow(R.string.settings_remember_framing, FramingMode.entries, screen.framingMode, { stringResource(it.label) }) { mode ->
+            update { it.copy(framingMode = mode) }
+        }
+    }
+    item {
         SwitchRow(R.string.settings_save_brightness, screen.saveBrightness) { on ->
             update { it.copy(saveBrightness = on, savedBrightness = if (on) it.savedBrightness else null) }
         }
@@ -792,6 +798,13 @@ private val FolderNavigation.label: Int
         FolderNavigation.BOTH -> R.string.folder_navigation_both
         FolderNavigation.PATH_BAR -> R.string.folder_navigation_path_bar
         FolderNavigation.PARENT_ROW -> R.string.folder_navigation_parent_row
+    }
+
+private val FramingMode.label: Int
+    get() = when (this) {
+        FramingMode.OFF -> R.string.framing_off
+        FramingMode.GLOBAL -> R.string.framing_global
+        FramingMode.PER_VIDEO -> R.string.framing_per_video
     }
 
 private val ResumeMode.label: Int
