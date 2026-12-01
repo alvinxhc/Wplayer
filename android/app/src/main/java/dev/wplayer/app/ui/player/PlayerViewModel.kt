@@ -91,6 +91,7 @@ data class PlayerUiState(
     /** Set when the requested media could not be opened. */
     val openFailure: UserError? = null,
     val zoom: Float = 1f,
+    val framingReady: Boolean = false,
     /** Changes whenever the engine is replaced; the video surface is recreated with it. */
     val engineGeneration: Int = 0,
     val notice: PlayerNotice? = null,
@@ -205,6 +206,7 @@ class PlayerViewModel @Inject constructor(
             engineError = engineError,
             openFailure = session.openFailure,
             zoom = session.framing.zoom,
+            framingReady = session.framingMode != null,
             engineGeneration = slot?.generation ?: 0,
             notice = session.notice,
             queue = session.queue,
@@ -959,12 +961,14 @@ class PlayerViewModel @Inject constructor(
     }
 
     fun setAspect(aspect: AspectRatio) {
+        if (session.value.framingMode == null) return
         session.update { it.copy(framing = it.framing.copy(aspect = aspect)) }
         engine?.setProperty("video-aspect-override", aspect.mpvValue)
         rememberFraming()
     }
 
     fun setScale(scale: ScaleMode) {
+        if (session.value.framingMode == null) return
         val framing = session.value.framing.copy(scale = scale, zoom = 1f)
         session.update { it.copy(framing = framing) }
         engine?.let { applyFraming(it, framing) }
@@ -1015,6 +1019,7 @@ class PlayerViewModel @Inject constructor(
 
     /** Multiplies the video zoom (1.0 fits the video to the screen) and returns the new scale. */
     fun zoomBy(factor: Float): Float {
+        if (session.value.framingMode == null) return session.value.framing.zoom
         val scale = (session.value.framing.zoom * factor).coerceIn(MIN_ZOOM, MAX_ZOOM)
         session.update { it.copy(framing = it.framing.copy(zoom = scale)) }
         zoomChanged = true

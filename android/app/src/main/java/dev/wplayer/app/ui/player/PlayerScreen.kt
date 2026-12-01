@@ -223,6 +223,7 @@ fun PlayerScreen(
             }
 
             override fun onPinch(zoomFactor: Float) {
+                if (!currentState.framingReady) return
                 feedback = GestureFeedback.Zoom(viewModel.zoomBy(zoomFactor))
             }
 
@@ -458,7 +459,7 @@ fun PlayerScreen(
                 viewModel = viewModel,
                 frameRate = displayFrameRateFor(playback.stats.containerFps, settings.screen.smoothMotion),
                 modifier = Modifier
-                    .then(if (state.directOutput) Modifier.directVideoSize(videoAspect, state.scale, state.zoom) else Modifier.fillMaxSize())
+                    .then(if (state.directOutput || state.scale == ScaleMode.STRETCH) Modifier.videoSurfaceSize(videoAspect, state.scale, state.zoom) else Modifier.fillMaxSize())
                     .onGloballyPositioned { onVideoBoundsChanged(it.boundsInWindow().roundToIntRect().toAndroidRect()) },
             )
         }
@@ -639,6 +640,7 @@ private fun PlayerSheets(
             onDismiss = onDismiss,
         )
         PlayerSheet.VIDEO -> VideoSheet(
+            framingReady = state.framingReady,
             aspect = state.aspect,
             scale = state.scale,
             hardwareDecoding = state.hardwareDecoding,
@@ -701,11 +703,10 @@ internal fun ResumePrompt(position: Double, onAnswer: (Boolean) -> Unit) {
 }
 
 /**
- * Sizes the surface for [VideoPath.DIRECT], where the decoder stretches the
- * picture over whatever surface it gets: [aspect] (width / height, null while
- * unknown) fitted or cropped to the space as mpv would, then [zoom]ed, centred.
+ * Direct output stretches the picture to the surface. In stretch mode mpv also ignores
+ * video-zoom, so size the surface for that mode on every decoder.
  */
-private fun Modifier.directVideoSize(aspect: Float?, scale: ScaleMode, zoom: Float): Modifier = layout { measurable, constraints ->
+private fun Modifier.videoSurfaceSize(aspect: Float?, scale: ScaleMode, zoom: Float): Modifier = layout { measurable, constraints ->
     val width = constraints.maxWidth
     val height = constraints.maxHeight
     val (videoWidth, videoHeight) = when {

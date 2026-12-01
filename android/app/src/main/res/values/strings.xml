@@ -152,7 +152,7 @@
     <string name="recent_title">Recently played</string>
     <string name="recent_empty">Nothing played yet.</string>
     <string name="recent_clear">Clear all history</string>
-    <string name="recent_clear_confirm">Clear all resume positions and the recently played list?</string>
+    <string name="recent_clear_confirm">Clear all resume positions, per-video zoom and aspect ratios, and the recently played list?</string>
     <string name="playlist_new">New playlist</string>
     <string name="playlist_name">Playlist name</string>
     <string name="playlist_new_name">New playlist name</string>
@@ -305,7 +305,7 @@
     <string name="settings_subtitle_gestures_hint">Drag a subtitle to move it, pinch to resize it, swipe sideways for the previous or next line</string>
     <string name="settings_history">History</string>
     <string name="settings_clear_history">Clear playback history</string>
-    <string name="settings_clear_history_hint">Clears resume positions and the recently played list.</string>
+    <string name="settings_clear_history_hint">Clears resume positions, per-video zoom and aspect ratios, and the recently played list.</string>
     <string name="settings_read_ahead">Read ahead</string>
     <string name="settings_read_ahead_hint">Downloads this far ahead of the playback position.</string>
     <string name="settings_read_ahead_max">As much as the cache</string>
