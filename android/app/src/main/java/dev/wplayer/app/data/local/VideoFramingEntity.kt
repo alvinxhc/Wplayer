@@ -21,8 +21,8 @@ interface VideoFramingDao {
     @Query("DELETE FROM video_framing WHERE mediaKey = :mediaKey")
     suspend fun delete(mediaKey: String)
 
-    @Query("DELETE FROM video_framing WHERE mediaKey LIKE :pattern ESCAPE '\\'")
-    suspend fun deleteLike(pattern: String)
+    @Query("DELETE FROM video_framing WHERE instr(mediaKey, :prefix) = 1")
+    suspend fun deleteBelow(prefix: String)
 
     @Query("DELETE FROM video_framing")
     suspend fun clear()

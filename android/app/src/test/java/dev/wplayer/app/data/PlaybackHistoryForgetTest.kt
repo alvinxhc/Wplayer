@@ -39,23 +39,26 @@ class PlaybackHistoryForgetTest {
             database.videoFramingDao(),
             LockedFolders(database.lockedFolderDao(), backgroundScope),
         )
-        val paths = listOf("/시즌_1/e01.mkv", "/시즌_1/자막/e02.mkv", "/시즌x1/e01.mkv", "/시즌_1 외전/e01.mkv")
+        val paths = listOf("/Series_1/e01.mkv", "/Series_1/자막/e02.mkv", "/Seriesx1/e01.mkv", "/Series_1 외전/e01.mkv")
+        val lowerCaseKey = mediaKey(SOURCE, "/series_1/e01.mkv")
+        database.videoFramingDao().upsert(VideoFramingEntity(lowerCaseKey, VideoFraming(zoom = 2f)))
         for (path in paths) {
             database.videoFramingDao().upsert(VideoFramingEntity(mediaKey(SOURCE, path), VideoFraming(zoom = 2f)))
             history.save(mediaKey(SOURCE, path), positionSeconds = 300.0, durationSeconds = 3_000.0)
             history.recordPlayed(MediaRef(SOURCE, path, path.substringAfterLast('/'), isDirectory = false))
         }
 
-        history.forget(MediaRef(SOURCE, "/시즌_1", "시즌_1", isDirectory = true))
+        history.forget(MediaRef(SOURCE, "/Series_1", "Series_1", isDirectory = true))
 
-        assertNull(history.resumePosition(mediaKey(SOURCE, "/시즌_1/e01.mkv")))
-        assertNull(history.resumePosition(mediaKey(SOURCE, "/시즌_1/자막/e02.mkv")))
-        assertNotNull(history.resumePosition(mediaKey(SOURCE, "/시즌x1/e01.mkv")))
-        assertNotNull(history.resumePosition(mediaKey(SOURCE, "/시즌_1 외전/e01.mkv")))
+        assertNull(history.resumePosition(mediaKey(SOURCE, paths[0])))
+        assertNull(history.resumePosition(mediaKey(SOURCE, paths[1])))
+        assertNotNull(history.resumePosition(mediaKey(SOURCE, paths[2])))
+        assertNotNull(history.resumePosition(mediaKey(SOURCE, paths[3])))
+        assertNotNull(database.videoFramingDao().get(lowerCaseKey))
         assertNull(database.videoFramingDao().get(mediaKey(SOURCE, paths[1])))
         assertNotNull(database.videoFramingDao().get(mediaKey(SOURCE, paths[2])))
         assertEquals(
-            listOf("/시즌_1 외전/e01.mkv", "/시즌x1/e01.mkv"),
+            listOf(paths[3], paths[2]),
             history.recent().first().map { it.ref.path }.sorted(),
         )
         history.clearAll()

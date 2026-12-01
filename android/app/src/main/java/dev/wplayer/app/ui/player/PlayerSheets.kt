@@ -337,6 +337,7 @@ fun AudioSheet(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun VideoSheet(
+    framingReady: Boolean,
     aspect: AspectRatio,
     scale: ScaleMode,
     hardwareDecoding: Boolean,
@@ -350,6 +351,7 @@ fun VideoSheet(
         AspectRatio.entries.forEach { option ->
             FilterChip(
                 selected = option == aspect,
+                enabled = framingReady,
                 onClick = { onAspectChange(option) },
                 label = { Text(if (option == AspectRatio.DEFAULT) stringResource(R.string.player_aspect_default) else option.label) },
             )
@@ -360,6 +362,7 @@ fun VideoSheet(
         ScaleMode.entries.forEach { option ->
             FilterChip(
                 selected = option == scale,
+                enabled = framingReady,
                 onClick = { onScaleChange(option) },
                 label = { Text(stringResource(option.label)) },
             )

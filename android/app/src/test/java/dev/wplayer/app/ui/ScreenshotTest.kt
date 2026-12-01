@@ -244,6 +244,7 @@ class ScreenshotTest {
     fun video_panel_tablet() = capture("player_video_panel_tablet") {
         VideoBackground {
             VideoSheet(
+                framingReady = true,
                 aspect = AspectRatio.DEFAULT,
                 scale = ScaleMode.FIT,
                 hardwareDecoding = true,

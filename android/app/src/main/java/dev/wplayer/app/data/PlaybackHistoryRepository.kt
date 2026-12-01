@@ -81,7 +81,7 @@ class PlaybackHistoryRepository @Inject constructor(
             val keysBelow = escapeLike(mediaKey(ref.sourceKey, folder)) + "/%"
             positions.deleteLike(keysBelow)
             readingPositions.deleteLike(keysBelow)
-            videoFraming.deleteLike(keysBelow)
+            videoFraming.deleteBelow(mediaKey(ref.sourceKey, folder) + "/")
             recents.deleteLike(ref.sourceKey, escapeLike(folder) + "/%")
         }
     }

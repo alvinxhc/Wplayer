@@ -395,7 +395,7 @@ private fun QuickStartButtons(state: PlayerUiState, canLockRotation: Boolean, ac
 @Composable
 private fun QuickEndButtons(state: PlayerUiState, actions: PlayerControlActions, modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        QuickMenu(stringResource(R.string.player_scale), actions::onQuickMenu, icon = Icons.Filled.AspectRatio) { close ->
+        QuickMenu(stringResource(R.string.player_scale), actions::onQuickMenu, icon = Icons.Filled.AspectRatio, enabled = state.framingReady) { close ->
             MenuHeader(stringResource(R.string.player_scale))
             ScaleMode.entries.forEach { option ->
                 MenuChoice(stringResource(option.label), selected = option == state.scale) {
@@ -436,6 +436,7 @@ private fun QuickMenu(
     onOpenChange: (Boolean) -> Unit,
     label: String? = null,
     icon: ImageVector? = null,
+    enabled: Boolean = true,
     items: @Composable ColumnScope.(close: () -> Unit) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -445,7 +446,7 @@ private fun QuickMenu(
     }
     Box {
         if (icon != null) {
-            IconButton(onClick = { setOpen(true) }) {
+            IconButton(onClick = { setOpen(true) }, enabled = enabled) {
                 Icon(icon, contentDescription = description, Modifier.size(QUICK_ICON_SIZE))
             }
         } else {
@@ -460,7 +461,7 @@ private fun QuickMenu(
                 Text(label.orEmpty(), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
             }
         }
-        DropdownMenu(expanded = open, onDismissRequest = { setOpen(false) }) { items { setOpen(false) } }
+        DropdownMenu(expanded = open && enabled, onDismissRequest = { setOpen(false) }) { items { setOpen(false) } }
     }
 }
 
