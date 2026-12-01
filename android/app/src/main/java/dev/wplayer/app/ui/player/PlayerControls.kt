@@ -104,6 +104,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import dev.wplayer.app.R
+import dev.wplayer.app.data.model.AspectRatio
+import dev.wplayer.app.data.model.ScaleMode
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.util.Date

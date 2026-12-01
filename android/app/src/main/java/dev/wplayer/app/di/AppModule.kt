@@ -23,6 +23,7 @@ import dev.wplayer.app.data.local.RecentMediaDao
 import dev.wplayer.app.data.local.SearchIndexDao
 import dev.wplayer.app.data.local.SourceDao
 import dev.wplayer.app.data.local.SubtitleChoiceDao
+import dev.wplayer.app.data.local.VideoFramingDao
 import dev.wplayer.app.data.model.AppSettings
 import javax.inject.Qualifier
 import javax.inject.Singleton
@@ -82,6 +83,9 @@ object AppModule {
 
     @Provides
     fun readingPositionDao(database: AppDatabase): ReadingPositionDao = database.readingPositionDao()
+
+    @Provides
+    fun videoFramingDao(database: AppDatabase): VideoFramingDao = database.videoFramingDao()
 
     @Provides
     @Singleton

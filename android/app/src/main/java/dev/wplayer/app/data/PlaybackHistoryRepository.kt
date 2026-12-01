@@ -8,6 +8,7 @@ import dev.wplayer.app.data.local.RecentMediaDao
 import dev.wplayer.app.data.local.RecentMediaEntity
 import dev.wplayer.app.data.local.SubtitleChoiceDao
 import dev.wplayer.app.data.local.SubtitleChoiceEntity
+import dev.wplayer.app.data.local.VideoFramingDao
 import dev.wplayer.app.data.local.escapeLike
 import dev.wplayer.app.data.model.MediaRef
 import dev.wplayer.app.data.model.RecentMedia
@@ -26,6 +27,7 @@ class PlaybackHistoryRepository @Inject constructor(
     private val readingPositions: ReadingPositionDao,
     private val recents: RecentMediaDao,
     private val subtitleChoices: SubtitleChoiceDao,
+    private val videoFraming: VideoFramingDao,
     private val lockedFolders: LockedFolders,
 ) {
     /** Position to resume from, or null when the file is new or was finished. */
@@ -72,12 +74,14 @@ class PlaybackHistoryRepository @Inject constructor(
     suspend fun forget(ref: MediaRef) {
         positions.delete(ref.mediaKey)
         readingPositions.delete(ref.mediaKey)
+        videoFraming.delete(ref.mediaKey)
         recents.delete(ref.sourceKey, ref.path)
         if (ref.isDirectory) {
             val folder = ref.path.trimEnd('/')
             val keysBelow = escapeLike(mediaKey(ref.sourceKey, folder)) + "/%"
             positions.deleteLike(keysBelow)
             readingPositions.deleteLike(keysBelow)
+            videoFraming.deleteLike(keysBelow)
             recents.deleteLike(ref.sourceKey, escapeLike(folder) + "/%")
         }
     }
@@ -93,6 +97,7 @@ class PlaybackHistoryRepository @Inject constructor(
     suspend fun clearAll() {
         positions.clear()
         readingPositions.clear()
+        videoFraming.clear()
         recents.clear()
     }
 

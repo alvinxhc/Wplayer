@@ -61,6 +61,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.wplayer.app.R
 import dev.wplayer.app.data.model.AppSettings
+import dev.wplayer.app.data.model.AspectRatio
+import dev.wplayer.app.data.model.ScaleMode
 import dev.wplayer.app.data.model.CenterDoubleTapAction
 import dev.wplayer.app.data.model.SUBTITLE_POSITION_RANGE
 import dev.wplayer.app.data.model.SUBTITLE_SIZE_RANGE
@@ -223,6 +225,8 @@ fun PlayerScreen(
             override fun onPinch(zoomFactor: Float) {
                 feedback = GestureFeedback.Zoom(viewModel.zoomBy(zoomFactor))
             }
+
+            override fun onPinchEnd() = viewModel.finishZoom()
 
             override fun onTwoFingerSwipeDown() = onEnterPictureInPicture()
 

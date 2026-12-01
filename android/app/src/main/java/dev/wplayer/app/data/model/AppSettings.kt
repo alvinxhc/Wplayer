@@ -106,6 +106,8 @@ data class PlaybackSettings(
 @Serializable
 data class ScreenSettings(
     val orientation: OrientationMode = OrientationMode.AUTO,
+    val framingMode: FramingMode = FramingMode.OFF,
+    val globalFraming: VideoFraming = VideoFraming(),
     /** Remember brightness set by gesture for the next video. */
     val saveBrightness: Boolean = true,
     /** Window brightness 0..1 from the last gesture; null follows the system. */

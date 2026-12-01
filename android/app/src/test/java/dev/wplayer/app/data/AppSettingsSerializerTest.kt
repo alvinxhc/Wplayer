@@ -7,6 +7,8 @@ import dev.wplayer.app.data.model.ThemeMode
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -21,6 +23,16 @@ class AppSettingsSerializerTest {
         val out = ByteArrayOutputStream()
         AppSettingsSerializer.writeTo(settings, out)
         assertEquals(settings, read(out.toString(Charsets.UTF_8)))
+    }
+
+    @Test
+    fun `global zoom and both framing choices survive a restart`() = runTest {
+        val framing = """{"aspect":"RATIO_16_9","scale":"CROP","zoom":1.5}"""
+        val settings = read("""{"screen":{"globalFraming":$framing}}""")
+        val out = ByteArrayOutputStream()
+        AppSettingsSerializer.writeTo(settings, out)
+        val screen = Json.parseToJsonElement(out.toString(Charsets.UTF_8)).jsonObject.getValue("screen").jsonObject
+        assertEquals(Json.parseToJsonElement(framing), screen["globalFraming"])
     }
 
     @Test
