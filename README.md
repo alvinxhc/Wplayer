@@ -7,7 +7,7 @@
 ![Android 10+](https://img.shields.io/badge/Android-10%2B-3DDC84)
 [![GPL v3+](https://img.shields.io/badge/License-GPLv3%2B-blue.svg)](LICENSE)
 
-English · [한국어](docs/translations/README.ko.md)
+English · [한국어](docs/translations/README.ko.md) · [中文](docs/translations/README.zh.md)
 
 </div>
 
