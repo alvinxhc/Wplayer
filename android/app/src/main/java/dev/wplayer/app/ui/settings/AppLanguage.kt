@@ -14,6 +14,7 @@ enum class AppLanguage(val tag: String) {
     SYSTEM(""),
     ENGLISH("en"),
     KOREAN("ko"),
+    CHINESE("zh"),
     ;
 
     /** The language's name in itself ("한국어"), so it can be found whatever the current language. */
